@@ -31,6 +31,10 @@ try {
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
     assert.equal(overflow,false,`${width}/${theme}: page overflow`);
+    assert.equal(await page.locator('figure.article-stats').evaluate(n=>getComputedStyle(n).display),'block');
+    assert.equal(await page.locator('.article-stats-grid').evaluate(n=>getComputedStyle(n).display),'grid');
+    const strokes=await page.locator('.article-mermaid .node .label').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).stroke));
+    assert(strokes.every(stroke=>stroke==='none'),'Mermaid labels must not inherit sketch node strokes');
     for(const type of ['mermaid','echarts','plot']) {
       const visible=await page.locator(`.article-${type} .figure-variant`).evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).display!=='none').map(n=>n.className));
       assert.equal(visible.length,1);

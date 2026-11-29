@@ -199,7 +199,7 @@ export async function renderBlock(type, info, body, context = {}) {
     return figure(variants(result), attrs, type, id);
   }
   if (type === 'stats') {
-    let html = '<dl class="article-stats">';
+    let html = '<dl class="article-stats-grid">';
     for (const row of cells(body)) {
       if (row[0].startsWith('## ')) { html += `<div class="article-stats-heading">${esc(row[0].slice(3))}</div>`; continue; }
       if (row.length < 2) throw new Error('stats 每行需要 标签 | 数值 | 可选说明');
