@@ -64,7 +64,13 @@ export async function checkAesthetics(browser,base,{screenshots}={}) {
           await page.goto(base+'/posts/'+encodeURIComponent(slug)+'/');
           await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
           await page.screenshot({path:`${screenshots}/${long?'long':'short'}-${width}-${theme}.png`,fullPage:!long});
-          if(long) await page.locator('.article-image').first().screenshot({path:`${screenshots}/image-${width}-${theme}.png`});
+          if(long) {
+            const image=page.locator('.article-image').first();
+            await image.scrollIntoViewIfNeeded();
+            await image.locator('img').evaluate(n=>n.decode());
+            await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+            await image.screenshot({path:`${screenshots}/image-${width}-${theme}.png`});
+          }
         }
       }
       results.push({width,theme,firstArticleBottom:Math.round(first.y+first.height)});
