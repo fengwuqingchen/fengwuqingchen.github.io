@@ -5,8 +5,7 @@ layout: default
 {% assign category_posts = site.posts | where_exp: "post", "post.categories contains page.category_slug" %}
 <section class="page shell category-shell">
   <header class="post-header">
-    <a class="back-link" href="{{ '/categories/' | relative_url }}">cd ../categories</a>
-    <p class="eyebrow">{{ page.url | relative_url }}</p>
+    <a class="back-link" href="{{ '/categories/' | relative_url }}">← 返回全部分类</a>
     <h1>{{ category.name }}</h1>
     <p class="category-intro">{{ category.description }}</p>
     <p class="category-command">{{ category_posts | size }} 篇文章</p>
@@ -18,9 +17,9 @@ layout: default
           <div class="post-card-main">
             <p class="post-date">{{ post.date | date: '%Y.%m.%d' }}</p>
             <h2><a class="post-title-link" href="{{ post.url | relative_url }}">{{ post.title }}</a></h2>
-            {% if post.description %}<p class="post-description">{{ post.description }}</p>{% endif %}
+            {% if post.description and post.description != post.title %}<p class="post-description">{{ post.description | escape }}</p>{% endif %}
           </div>
-          <a class="post-arrow" href="{{ post.url | relative_url }}" aria-label="阅读《{{ post.title }}》">open →</a>
+          <a class="post-arrow" href="{{ post.url | relative_url }}" aria-label="阅读《{{ post.title }}》">阅读 →</a>
         </li>
       {% endfor %}
     </ol>

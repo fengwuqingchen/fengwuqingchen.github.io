@@ -8,7 +8,7 @@ class CopyrightNoticeTest < Minitest::Test
   def test_every_page_footer_links_to_the_rights_notice
     layout = read("_layouts/default.html")
 
-    assert_includes layout, "All Rights Reserved"
+    assert_includes layout, "保留所有权利"
     assert_includes layout, "'/copyright/'"
     assert_includes layout, "版权与转载"
   end

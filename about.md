@@ -6,7 +6,6 @@ search_exclude: true
 ---
 <article class="page shell prose-shell">
   <header class="post-header">
-    <p class="eyebrow">ABOUT</p>
     <h1>关于这个博客</h1>
   </header>
   <div class="prose">

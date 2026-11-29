@@ -2,29 +2,27 @@
 layout: default
 title: 首页
 search_exclude: true
+home: true
 ---
 <section class="intro">
   <div class="shell intro-inner">
     <div class="intro-copy-block">
-      <p class="terminal-line"><span aria-hidden="true">fengqing@github:~</span>$ cat ./intro.md</p>
       <h1><span>唤起一天明月，</span><span>照我满怀冰雪</span></h1>
       <p class="intro-copy">关于技术、创作与日常的长期笔记。</p>
       <div class="intro-actions">
-        <a class="primary-link" href="#posts-title"><span aria-hidden="true">[</span> 阅读文章 <span aria-hidden="true">]</span></a>
-        <button class="text-link" type="button" data-search-open><span aria-hidden="true">$</span> search</button>
+        <a class="primary-link" href="#posts-title">浏览文章 →</a>
+        <button class="text-link" type="button" data-search-open>搜索文章</button>
       </div>
     </div>
-    <p class="intro-status"><span>LOCATION / 31.2304° N</span><span>MODE / FIELD NOTES</span></p>
   </div>
 </section>
 
 <section class="posts shell" aria-labelledby="posts-title">
   <div class="section-heading">
     <div>
-      <p class="terminal-line"><span aria-hidden="true">fengqing@github:~</span>$ ls -t ./posts</p>
       <h2 id="posts-title">最近文章</h2>
     </div>
-    <span>{{ site.posts | size | prepend: '0' }} entries</span>
+    <span>{{ site.posts | size }} 篇文章</span>
   </div>
 
   {% if site.posts.size > 0 %}
@@ -32,12 +30,12 @@ search_exclude: true
       {% for post in site.posts %}
         <li class="post-card">
           <div class="post-card-main">
-            <p class="post-date"><span aria-hidden="true">{{ forloop.index | prepend: '0' }} ::</span> {{ post.date | date: '%Y.%m.%d' }}</p>
+            <p class="post-date">{{ post.date | date: '%Y.%m.%d' }}</p>
             <h3><a class="post-title-link" href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
-            {% if post.description %}<p class="post-description">{{ post.description }}</p>{% endif %}
+            {% if post.description and post.description != post.title %}<p class="post-description">{{ post.description | escape }}</p>{% endif %}
             {% include category-labels.html categories=post.categories %}
           </div>
-          <a class="post-arrow" href="{{ post.url | relative_url }}" aria-label="阅读《{{ post.title }}》">open →</a>
+          <a class="post-arrow" href="{{ post.url | relative_url }}" aria-label="阅读《{{ post.title }}》">阅读 →</a>
         </li>
       {% endfor %}
     </ol>

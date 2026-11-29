@@ -12,11 +12,12 @@ class MoonlitSearchTest < Minitest::Test
     assert_includes homepage, "唤起一天明月"
     assert_includes homepage, "照我满怀冰雪"
     refute_includes homepage, "在喧闹之外"
-    assert_includes homepage, "terminal-line"
-    assert_includes homepage, "$ cat ./intro.md"
+    refute_includes homepage, "terminal-line"
+    refute_includes homepage, "$ cat ./intro.md"
+    refute_includes homepage, "MODE / FIELD NOTES"
   end
 
-  def test_moon_is_a_fixed_site_wide_background
+  def test_moon_is_fixed_but_only_rendered_on_the_homepage
     layout = read("_layouts/default.html")
     stylesheet = read("assets/css/style.css")
 
@@ -24,6 +25,8 @@ class MoonlitSearchTest < Minitest::Test
     assert_includes layout, "moon-backdrop"
     assert_includes layout, "<title id=\"moon-backdrop-title\">"
     assert_match(/\.site-atmosphere\s*\{[^}]*position:\s*fixed/m, stylesheet)
+    assert_includes layout, '{% if page.home %}<div class="site-atmosphere"'
+    assert_includes read('index.html'), 'home: true'
   end
 
   def test_light_and_dark_themes_are_user_selectable_and_persisted
@@ -38,12 +41,13 @@ class MoonlitSearchTest < Minitest::Test
     assert_includes stylesheet, '[data-theme="dark"]'
   end
 
-  def test_terminal_language_and_a_long_search_control_are_visible
+  def test_plain_brand_and_a_long_search_control_replace_terminal_decoration
     layout = read("_layouts/default.html")
     stylesheet = read("assets/css/style.css")
 
-    assert_includes layout, "&gt;_"
-    assert_includes layout, "STATUS: ONLINE"
+    refute_includes layout, "&gt;_"
+    refute_includes layout, "STATUS: ONLINE"
+    assert_includes layout, 'favicon-bird.png'
     assert_match(/\.search-trigger\s*\{[^}]*width:\s*clamp\(/m, stylesheet)
   end
 
@@ -60,7 +64,9 @@ class MoonlitSearchTest < Minitest::Test
     stylesheet = read("assets/css/style.css")
 
     assert_includes post_layout, "reading-shell"
-    assert_includes post_layout, "article-path"
+    refute_includes post_layout, "article-path"
+    refute_includes post_layout, "cd ../"
+    assert_includes post_layout, "data-article-toc-mobile"
     assert_match(/\.reading-shell\s*\{[^}]*max-width:\s*760px/m, stylesheet)
   end
 

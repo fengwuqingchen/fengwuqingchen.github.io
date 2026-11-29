@@ -65,6 +65,13 @@
   toc.hidden = tocList.children.length === 0;
   if (toc.hidden) return;
 
+  const mobileToc = document.querySelector('[data-article-toc-mobile]');
+  const mobileList = document.querySelector('[data-article-toc-mobile-list]');
+  if (mobileToc && mobileList) {
+    mobileList.replaceChildren(...[...tocList.children].map(item => item.cloneNode(true)));
+    mobileToc.hidden = false;
+  }
+
   const activateHashTarget = () => {
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (linksById.has(id)) setActive(id);

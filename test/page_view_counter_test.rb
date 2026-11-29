@@ -46,7 +46,7 @@ class PageViewCounterTest < Minitest::Test
   def test_view_counter_uses_the_existing_quiet_article_metadata_language
     stylesheet = read("assets/css/style.css")
 
-    assert_match(/\.post-views\s*\{[^}]*font-family:\s*var\(--mono\)/m, stylesheet)
+    assert_match(/\.post-views\s*\{[^}]*font-family:\s*var\(--sans\)/m, stylesheet)
     assert_match(/\.post-views\s*\{[^}]*color:\s*var\(--muted\)/m, stylesheet)
   end
 

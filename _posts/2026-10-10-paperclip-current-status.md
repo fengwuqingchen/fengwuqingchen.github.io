@@ -1,5 +1,6 @@
 ---
 title: paperclip 当前的一些情况
+description: 从 watchdog 的状态字段、取消流程与业务子树，记录 Paperclip 的耦合问题与设计思考。
 date: '2026-10-10'
 categories:
 - tech
@@ -16,7 +17,13 @@ render_with_liquid: false
 比如说我这三天主要看的 watchdog 这块的内容，这块在以前是存在过很多的 issue、pr 的，我自己看着也提了两个 issue、6 个 pr，但是都是小修复。我想着现在大概率其实也不会被合并，因为我觉得维护者应该也觉得现在的 issue、pr 确实太多了，某一部分的内容总是在重复的提交 issue、pr，但现在在这里可能一定程度上还是需要重构部分的内容。
 
 下面是我让 AI 找到的部分 pr，一部分是不同模块之间边界的问题，一部分是 watchdog 本身的问题
-![Pasted image 20261004222551.png](/assets/posts/2026-10-10-paperclip-current-status/962c881dc580e7f22cafb3cdae4e0f09a65d200625719618cde19f33dc33c6b4.png)
+
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-10-paperclip-current-status/962c881dc580e7f22cafb3cdae4e0f09a65d200625719618cde19f33dc33c6b4.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-10-paperclip-current-status/962c881dc580e7f22cafb3cdae4e0f09a65d200625719618cde19f33dc33c6b4.png" alt="AI 整理的 watchdog 相关 PR 与 Issue 列表及当时状态" loading="lazy" width="1722" height="1230">
+  </a>
+  <figcaption>AI 整理的 watchdog 相关 PR 与 Issue。<a href="/assets/posts/2026-10-10-paperclip-current-status/962c881dc580e7f22cafb3cdae4e0f09a65d200625719618cde19f33dc33c6b4.png" target="_blank" rel="noopener">查看完整截图</a></figcaption>
+</figure>
 
 # 尝试探索项目存在的一些问题
 ## 部分的数据结构承担了过多的责任
@@ -147,9 +154,23 @@ W.status = "done";       // 审查任务完成
 ## 某些模块在方法上的设计存在多个出口
 
 比如现在关于 issue 的任务管理与取消协议这里的内容，现在的结构是
-![mermaid-diagram (5) 1.png](/assets/posts/2026-10-10-paperclip-current-status/71cc700544e46d3dbe320ab66349944d52a96206aafa0f78f6261d6bf69d9e42.png)
+
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-10-paperclip-current-status/71cc700544e46d3dbe320ab66349944d52a96206aafa0f78f6261d6bf69d9e42.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-10-paperclip-current-status/71cc700544e46d3dbe320ab66349944d52a96206aafa0f78f6261d6bf69d9e42.png" alt="任务关闭后，立即取消与 heartbeat 恢复扫描分别进入不同取消方法的流程" loading="lazy" width="1054" height="1644">
+  </a>
+  <figcaption>任务取消流程的当前结构。<a href="/assets/posts/2026-10-10-paperclip-current-status/71cc700544e46d3dbe320ab66349944d52a96206aafa0f78f6261d6bf69d9e42.png" target="_blank" rel="noopener">查看原图</a></figcaption>
+</figure>
+
 我个人觉得比较好的结构是
-![mermaid-diagram (6).png](/assets/posts/2026-10-10-paperclip-current-status/39f18cd679456329a711b73e68d8382176e2b61dd788c57d8aa05b52b7b3a6cf.png)
+
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-10-paperclip-current-status/39f18cd679456329a711b73e68d8382176e2b61dd788c57d8aa05b52b7b3a6cf.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-10-paperclip-current-status/39f18cd679456329a711b73e68d8382176e2b61dd788c57d8aa05b52b7b3a6cf.png" alt="将持久化取消请求交给同一处理函数，供即时调用与恢复扫描复用的设想" loading="lazy" width="1170" height="1622">
+  </a>
+  <figcaption>任务取消流程的调整设想。<a href="/assets/posts/2026-10-10-paperclip-current-status/39f18cd679456329a711b73e68d8382176e2b61dd788c57d8aa05b52b7b3a6cf.png" target="_blank" rel="noopener">查看原图</a></figcaption>
+</figure>
+
 这样在方法上的一些内容就也不至于太过分散
 
 
@@ -396,4 +417,9 @@ classifyTaskWatchdogSubtree(
 }
 ```
 
-![mermaid-diagram (4).png](/assets/posts/2026-10-10-paperclip-current-status/dbe16b6a9bc7590b78a6ab6f611b009221e1689327dd99d19d7e5220f2b64c5f.png)
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-10-paperclip-current-status/dbe16b6a9bc7590b78a6ab6f611b009221e1689327dd99d19d7e5220f2b64c5f.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-10-paperclip-current-status/dbe16b6a9bc7590b78a6ab6f611b009221e1689327dd99d19d7e5220f2b64c5f.png" alt="watchdog 从输入事实、分类输出到消费动作与用户可见结果的分层关系" loading="lazy" width="3730" height="3888">
+  </a>
+  <figcaption>watchdog 分类结果与后续动作的关系。<a href="/assets/posts/2026-10-10-paperclip-current-status/dbe16b6a9bc7590b78a6ab6f611b009221e1689327dd99d19d7e5220f2b64c5f.png" target="_blank" rel="noopener">查看原图</a></figcaption>
+</figure>

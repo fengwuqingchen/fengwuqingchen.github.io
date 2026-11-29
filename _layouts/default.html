@@ -22,14 +22,15 @@
     <link rel="stylesheet" href="{{ '/assets/vendor/katex/katex.min.css' | relative_url }}">
     {% endif %}
     {% if page.reference_only or page.ai_generated %}<meta name="robots" content="noindex, nofollow">{% endif %}
-    <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ '/assets/favicon-bird.png' | relative_url }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
     {% if site.analytics.goatcounter_endpoint %}
       <script id="goatcounter-script" data-goatcounter="{{ site.analytics.goatcounter_endpoint }}" async src="https://gc.zgo.at/count.js"></script>
     {% endif %}
   </head>
-  <body>
+  <body class="{% if page.home %}home-page{% else %}inner-page{% endif %}">
     <a class="skip-link" href="#content">跳到正文</a>
-    <div class="site-atmosphere" aria-hidden="true">
+    {% if page.home %}<div class="site-atmosphere" aria-hidden="true">
       <svg class="moon-backdrop" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
         <title id="moon-backdrop-title">固定在夜空中的月亮与远山</title>
         <g class="backdrop-grid">
@@ -46,21 +47,19 @@
           <circle cx="1274" cy="185" r="1.7"></circle><circle cx="1328" cy="342" r="1.4"></circle>
           <path d="M854 338h16M862 330v16M1270 433h12M1276 427v12"></path>
         </g>
-        <text class="backdrop-label" x="836" y="136">31.2304° N / MOON.LOG</text>
       </svg>
-    </div>
+    </div>{% endif %}
     <header class="site-header" data-pagefind-ignore="all">
       <div class="shell header-inner">
         <a class="brand" href="{{ '/' | relative_url }}" aria-label="返回首页">
-          <span class="brand-mark" aria-hidden="true">&gt;_</span>
-          <span class="brand-name">风清<span class="brand-path"> / notes</span></span>
+          <span class="brand-name">风清</span>
         </a>
         <div class="header-actions">
           <nav class="site-nav" aria-label="主导航">
-            <a href="{{ '/' | relative_url }}"><span aria-hidden="true">./</span>文章</a>
-            <a href="{{ '/categories/' | relative_url }}"><span aria-hidden="true">./</span>分类</a>
-            <a href="{{ '/ai/' | relative_url }}"><span aria-hidden="true">./</span>AI 文</a>
-            <a href="{{ '/about/' | relative_url }}"><span aria-hidden="true">./</span>关于</a>
+            <a href="{{ '/' | relative_url }}">文章</a>
+            <a href="{{ '/categories/' | relative_url }}">分类</a>
+            <a href="{{ '/ai/' | relative_url }}">AI 文</a>
+            <a href="{{ '/about/' | relative_url }}">关于</a>
           </nav>
           <button class="search-trigger" type="button" data-search-open aria-haspopup="dialog" aria-controls="search-dialog">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
@@ -81,10 +80,10 @@
 
     <footer class="site-footer" data-pagefind-ignore="all">
       <div class="shell footer-inner">
-        <p class="footer-status"><span aria-hidden="true">●</span> STATUS: ONLINE <span class="footer-divider">::</span> © {{ 'now' | date: '%Y' }} {{ site.author.name }} <span class="footer-divider">::</span> All Rights Reserved</p>
+        <p>© {{ 'now' | date: '%Y' }} {{ site.author.name }} · 保留所有权利</p>
         <div class="footer-links">
           <a href="{{ '/copyright/' | relative_url }}">版权与转载</a>
-          <a href="mailto:1958898938@qq.com" aria-label="发送邮件至 QQ 邮箱 1958898938@qq.com">QQ 邮箱 :: 1958898938@qq.com</a>
+          <a href="mailto:1958898938@qq.com" aria-label="发送邮件至 QQ 邮箱 1958898938@qq.com">1958898938@qq.com</a>
           <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
           <a href="https://github.com/fengwuqingchen">GitHub</a>
         </div>
@@ -96,7 +95,6 @@
       <section class="search-panel" role="dialog" aria-modal="true" aria-labelledby="search-title">
         <header class="search-panel-header">
           <div>
-            <p class="eyebrow">SEARCH / 全文检索</p>
             <h2 id="search-title">在文字中寻找</h2>
           </div>
           <button class="search-close" type="button" data-search-close aria-label="关闭搜索">×</button>

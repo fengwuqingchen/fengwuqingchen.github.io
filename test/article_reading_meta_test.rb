@@ -29,11 +29,11 @@ class ArticleReadingMetaTest < Minitest::Test
     assert_operator layout.index("post-reading-meta"), :<, layout.index("data-page-views")
   end
 
-  def test_reading_metadata_preserves_the_compact_terminal_metadata_style
+  def test_reading_metadata_uses_a_clear_sans_serif_style
     stylesheet = read("assets/css/style.css")
 
     assert_match(/\.post-reading-meta\s*\{[^}]*display:\s*inline-flex/m, stylesheet)
-    assert_match(/\.post-reading-meta\s*\{[^}]*font-family:\s*var\(--mono\)/m, stylesheet)
+    assert_match(/\.post-reading-meta\s*\{[^}]*font-family:\s*var\(--sans\)/m, stylesheet)
   end
 
   def test_writing_guide_explains_that_metadata_is_automatic

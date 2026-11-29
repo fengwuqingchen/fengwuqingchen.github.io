@@ -1,6 +1,6 @@
 ---
 title: paperclip 的设计、部分重要字段
-description: 一个设计理念笔记宏大的多 agent 系统
+description: 记录 Paperclip 的多 agent 配置、通信方式与主要字段，梳理设计中的问题。
 categories:
 - tech
 tags:
@@ -13,7 +13,13 @@ render_with_liquid: false
 >  工作实在太忙了，趁着国庆假期发几篇 blog 。
 
 Paperclip 是一个多 agent 协作的系统，适配了 codex、cc 等一系列的 harness 系统，并且在 agent 直接的协作中使用了多种通信、唤醒的方法。
-![Pasted image 20261002182749.png](/assets/posts/2026-10-02-paperclip-design-review/ea133b8cc7be02051d27b40eb37998eafcf4d304864348969317624d4c0c7cb8.png)
+
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-02-paperclip-design-review/ea133b8cc7be02051d27b40eb37998eafcf4d304864348969317624d4c0c7cb8.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-02-paperclip-design-review/ea133b8cc7be02051d27b40eb37998eafcf4d304864348969317624d4c0c7cb8.png" alt="Paperclip 的任务看板，按 TODO、IN PROGRESS、IN REVIEW 等状态分列" loading="lazy" width="3836" height="1860">
+  </a>
+  <figcaption>Paperclip 的任务看板。<a href="/assets/posts/2026-10-02-paperclip-design-review/ea133b8cc7be02051d27b40eb37998eafcf4d304864348969317624d4c0c7cb8.png" target="_blank" rel="noopener">查看完整截图</a></figcaption>
+</figure>
 
 在几个月前体验过，那个时候 bug 实在太多了，我修了一个之后就放弃这个项目了，没太多时间。
 
@@ -146,7 +152,12 @@ DELETE /api/agents/:id/instructions-bundle/file
 > 但是这两个点最后还是需要再通过实验验证一下。可能还需要查阅一下还有那些类似的设计。另外就是需要思考这样设计的话怎么样才能够兼容目前存在的绝大多数 harness system。整个实验预期应该是 3 天左右的样子，作为一个业余研究的话，国庆期间看来是无法完成了。
 
 关于这些数据的主要生成、消费链路是这样的，后面打算选几个容易被忽略的链路在中间做几个断言看看这里是否还存在某些问题。
-![mermaid-diagram.png](/assets/posts/2026-10-02-paperclip-design-review/f231cc5c8c860f683c91ad18882c7cbe749e1f20b43628cf234fc139ed171742.png)
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-02-paperclip-design-review/f231cc5c8c860f683c91ad18882c7cbe749e1f20b43628cf234fc139ed171742.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-02-paperclip-design-review/f231cc5c8c860f683c91ad18882c7cbe749e1f20b43628cf234fc139ed171742.png" alt="Agent 配置从请求校验、默认值补充、agents 表存储到各运行模块消费的链路" loading="lazy" width="3706" height="2152">
+  </a>
+  <figcaption>Agent 配置的生成、存储与消费链路。<a href="/assets/posts/2026-10-02-paperclip-design-review/f231cc5c8c860f683c91ad18882c7cbe749e1f20b43628cf234fc139ed171742.png" target="_blank" rel="noopener">查看原图</a></figcaption>
+</figure>
  
 
 

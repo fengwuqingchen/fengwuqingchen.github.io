@@ -6,7 +6,6 @@ search_exclude: true
 ---
 <article class="page shell prose-shell">
   <header class="post-header">
-    <p class="eyebrow">RIGHTS / COPYRIGHT</p>
     <h1>版权与转载</h1>
   </header>
 

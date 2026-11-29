@@ -8,14 +8,13 @@ layout: default
 {% if page.ai_generated %}{% assign article_list_url = '/ai/' %}{% endif %}
 <div class="article-layout">
   <aside class="article-toc" data-article-toc hidden aria-label="文章目录" data-pagefind-ignore="all">
-    <p class="article-toc-label">目录 / ON THIS PAGE</p>
+    <p class="article-toc-label">文章目录</p>
     <ol data-article-toc-list></ol>
   </aside>
 
   <article class="post reading-shell" data-pagefind-body>
     <header class="post-header">
-      <a class="back-link" href="{{ article_list_url | relative_url }}">{% if page.ai_generated %}cd ../ai{% else %}cd ../posts{% endif %}</a>
-      <p class="article-path">{% if page.ai_generated %}~/ai/{{ page.title }}.md{% elsif page.reference_only %}~/references/{{ page.title }}.md{% else %}~/posts/{{ page.slug }}.md{% endif %}</p>
+      <a class="back-link" href="{{ article_list_url | relative_url }}">{% if page.ai_generated %}← 返回 AI 文列表{% else %}← 返回文章列表{% endif %}</a>
       <h1 data-pagefind-meta="title">{{ page.title | escape }}</h1>
       {% if page.ai_generated %}
         <p class="reference-notice"><a href="{{ '/ai/' | relative_url }}">AI 文</a> · AI 生成的引用资料，请核实其中的信息。</p>
@@ -25,19 +24,19 @@ layout: default
       <div class="post-meta">
         <time datetime="{{ page.date | date_to_xmlschema }}" data-pagefind-meta="date">{{ page.date | date: '%Y 年 %-m 月 %-d 日' }}</time>
         {% if page.tags.size > 0 %}
-          <span aria-hidden="true">::</span>
+          <span aria-hidden="true">·</span>
           <span>{{ page.tags | join: ' / ' }}</span>
         {% endif %}
         {% if article_character_count > 0 %}
           <span class="post-reading-meta">
-            <span aria-hidden="true">::</span>
+            <span aria-hidden="true">·</span>
             <span data-article-word-count>{{ article_character_count }} 字</span>
-            <span aria-hidden="true">::</span>
+            <span aria-hidden="true">·</span>
             <span data-article-reading-time>预计 {{ article_reading_minutes }} 分钟</span>
           </span>
         {% endif %}
         <span class="post-view-meta" data-page-views hidden>
-          <span aria-hidden="true">::</span>
+          <span aria-hidden="true">·</span>
           <span class="post-views" aria-live="polite"></span>
         </span>
       </div>
@@ -48,12 +47,15 @@ layout: default
       </div>
       {% include category-labels.html categories=page.categories %}
     </header>
+    <details class="article-toc-mobile" data-article-toc-mobile hidden data-pagefind-ignore="all">
+      <summary>文章目录</summary>
+      <ol data-article-toc-mobile-list></ol>
+    </details>
     <div class="prose">
       {{ content }}
     </div>
     {% include article-history.html %}
     <footer class="post-end" data-pagefind-ignore="all">
-      <span>EOF</span>
       <a href="{{ article_list_url | relative_url }}">{% if page.ai_generated %}返回 AI 文列表 ↑{% else %}返回文章列表 ↑{% endif %}</a>
     </footer>
   </article>

@@ -9,7 +9,6 @@ layout: default
 {% endif %}
 <section class="page shell category-shell">
   <header class="post-header">
-    <p class="eyebrow">AI / FIELD NOTES</p>
     <h1>{% if selected_category %}AI 文 · {{ selected_category.name }}{% else %}AI 文{% endif %}</h1>
     <p class="category-intro">单独收录 AI 生成的资料与分析。内容仅供参考，请结合来源核实。</p>
     <p class="category-command">{{ ai_posts | size }} 篇文章</p>
@@ -26,12 +25,12 @@ layout: default
       {% for post in ai_posts %}
         <li class="post-card">
           <div class="post-card-main">
-            <p class="post-date">AI :: {{ post.date | date: '%Y.%m.%d' }}</p>
+            <p class="post-date">{{ post.date | date: '%Y.%m.%d' }}</p>
             <h2><a class="post-title-link" href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h2>
-            {% if post.description %}<p class="post-description">{{ post.description | escape }}</p>{% endif %}
+            {% if post.description and post.description != post.title %}<p class="post-description">{{ post.description | escape }}</p>{% endif %}
             {% include category-labels.html categories=post.categories ai=true %}
           </div>
-          <a class="post-arrow" href="{{ post.url | relative_url }}" aria-label="阅读《{{ post.title | escape }}》">open →</a>
+          <a class="post-arrow" href="{{ post.url | relative_url }}" aria-label="阅读《{{ post.title | escape }}》">阅读 →</a>
         </li>
       {% endfor %}
     </ol>

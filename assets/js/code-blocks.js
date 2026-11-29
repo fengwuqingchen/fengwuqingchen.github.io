@@ -12,14 +12,10 @@
     const toolbar = document.createElement('div');
     toolbar.className = 'code-toolbar';
     toolbar.setAttribute('data-pagefind-ignore', 'all');
-    const dots = document.createElement('span');
-    dots.className = 'code-window-dots';
-    dots.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 3; i++) dots.append(document.createElement('i'));
     const label = document.createElement('span');
     label.className = 'code-language';
     label.textContent = labels[language] || language;
-    toolbar.append(dots, label);
+    toolbar.append(label);
     root.before(frame);
     frame.append(toolbar, root);
 

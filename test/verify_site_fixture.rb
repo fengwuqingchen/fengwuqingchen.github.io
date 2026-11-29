@@ -18,14 +18,14 @@ overview.css('.category-group').each do |group|
   expected_preview = [count, 3].min
   raise "分类预览数量错误" unless group.css('.category-posts li').size == expected_preview
   link = group.at_css('.category-title-link')['href']
-  raise "分类路径文字与链接不一致" unless group.at_css('.category-command').text.strip == link
+  raise "分类链接错误" unless link.match?(%r{\A/categories/[a-z0-9-]+/\z})
   more = group.at_css('.category-more')
   raise "分类省略入口错误" unless (count > 3 ? more && more['href'] == link && more.text == '...' : more.nil?)
 end
 home_document = Nokogiri::HTML(home)
-commands = home_document.css('.terminal-line').map(&:text).map(&:strip)
-raise "终端命令格式不统一" unless commands.size == 2 && commands.all? { |command| command.start_with?('fengqing@github:~$ ') }
-raise "分类详情路径文字错误" unless Nokogiri::HTML(category).at_css('.eyebrow').text.strip == '/categories/tech/'
+raise "装饰命令仍留在首页" unless home_document.css('.terminal-line').empty?
+raise "首页缺少背景插画" unless home_document.at_css('.site-atmosphere')
+raise "分类页不应渲染背景插画" if Nokogiri::HTML(category).at_css('.site-atmosphere')
 feed = File.read(File.join(site, "feed.xml"))
 raise "普通文章未出现在首页／分类" unless home.include?(ordinary) && category.include?(ordinary)
 [home, category].each do |content|

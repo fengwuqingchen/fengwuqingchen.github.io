@@ -3,12 +3,13 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {checkAesthetics} from './aesthetic_checks.mjs';
 const root=path.resolve(process.argv[2] || '_site-fixture/site');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
   try {
     let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
-    if(!file.startsWith(root+path.sep)) throw Error('outside root');
+    if(file!==root && !file.startsWith(root+path.sep)) throw Error('outside root');
     if((await fs.stat(file)).isDirectory()) file=path.join(file,'index.html');
     res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');
     res.end(await fs.readFile(file));
@@ -69,5 +70,6 @@ try {
   assert(await page.locator('.article-history li').count()>0);
   const commits=await page.locator('.article-history a').evaluateAll(nodes=>nodes.map(n=>n.href));
   assert(commits.every(url=>/^https:\/\/github.com\/fengwuqingchen\/fengwuqingchen.github.io\/commit\/[a-f0-9]{40}$/.test(url)));
+  await checkAesthetics(browser,base,{screenshots:process.env.BLOG_SCREENSHOTS});
   console.log('PASS: built article components, desktop/mobile themes, code preservation, sandbox interaction, stop, no-JS fallback and real Git history.');
 } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

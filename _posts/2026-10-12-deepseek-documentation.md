@@ -1,5 +1,6 @@
 ---
 title: deepseek 文档的规范情况
+description: 记录 DeepSeek Harness 的提案、Skill 与长期文档如何组织，以及可借鉴的开发规范。
 date: '2026-10-12'
 categories:
 - tech
@@ -46,7 +47,14 @@ dsh-code-review
 并在这里和项目的架构、设计理念结合的很密切，很🐮，我尝试看了一下里面的信息密度还是挺高的。
 
 这些 skill 个人觉得也是根据 deepseek 团队内部曾出现过的一些问题迭代过。询问 ai 后发现确实是迭代过很多次的，把一些经验也沉淀到里面了
-<img src="/assets/posts/2026-10-12-deepseek-documentation/2493e260f5a96f660341d8e296e8217e7bcc7d9be41ca3561c9a5a7d6ca75478.png" alt="Pasted image 20261011234312.png" width="712">
+
+<figure class="article-image">
+  <a class="article-image-frame" href="/assets/posts/2026-10-12-deepseek-documentation/2493e260f5a96f660341d8e296e8217e7bcc7d9be41ca3561c9a5a7d6ca75478.png" target="_blank" rel="noopener">
+    <img src="/assets/posts/2026-10-12-deepseek-documentation/2493e260f5a96f660341d8e296e8217e7bcc7d9be41ca3561c9a5a7d6ca75478.png" alt="AI 整理的 DeepSeek Harness Skill 可见提交数与时间跨度" loading="lazy" width="1470" height="566">
+  </a>
+  <figcaption>AI 整理的 Skill 可见提交记录。<a href="/assets/posts/2026-10-12-deepseek-documentation/2493e260f5a96f660341d8e296e8217e7bcc7d9be41ca3561c9a5a7d6ca75478.png" target="_blank" rel="noopener">查看完整截图</a></figcaption>
+</figure>
+
 > 当然，在这里的 skill 节省了一些提案、执行、review 的时间，但是在整体架构上并没有直接的帮助。这部分内容几乎是纯粹的靠人的决策的，甚至我在阅读这个 skill 的时候还觉得 skill 的部分内容是建立在当前项目架构的基础上的。
 
 
