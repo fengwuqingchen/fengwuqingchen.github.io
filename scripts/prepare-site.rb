@@ -11,7 +11,7 @@ module SitePreparation
   OMIT = %w[.git .github .agents .claude node_modules _site _site-fixture _prepared .jekyll-cache scripts test docs skills].freeze
   def self.history(repo, source)
     entries = {}
-    %w[_posts _ai_articles _references].each do |collection|
+    %w[_posts _references].each do |collection|
       Dir[File.join(source, collection, "**", "*.{md,markdown}")].sort.each do |file|
         relative = file.delete_prefix("#{source}/")
         output, status = Open3.capture2("git", "-C", repo, "log", "--follow", "--format=%H%x1f%cs%x1f%s", "--", relative)

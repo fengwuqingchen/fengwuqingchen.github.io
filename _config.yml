@@ -11,9 +11,6 @@ future: false
 
 # Reference documents are deliberately not posts: no home/archive/feed entries.
 collections:
-  ai_articles:
-    output: true
-    permalink: /ai/posts/:name/
   html_documents:
     output: true
     permalink: /html/:name/
@@ -35,13 +32,6 @@ feed:
   path: feed.xml
 
 defaults:
-  - scope:
-      path: ""
-      type: ai_articles
-    values:
-      layout: post
-      ai_generated: true
-      search_exclude: true
   - scope:
       path: ""
       type: html_documents

@@ -734,10 +734,6 @@ a.category-tag:hover { border-color: var(--accent); background: var(--accent-sof
 .category-empty { margin: 18px 0 0; color: var(--muted); font-family: var(--sans); font-size: .85rem; }
 .category-more { display: inline-block; margin-top: 8px; padding: 4px 10px; color: var(--accent); font-family: var(--mono); font-size: 1rem; letter-spacing: .16em; text-decoration: none; }
 .category-more:hover { background: var(--accent-soft); }
-.ai-category-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; font-family: var(--mono); font-size: .8rem; }
-.ai-category-nav a { padding: 7px 12px; border: 1px solid var(--line); text-decoration: none; }
-.ai-category-nav a:hover, .ai-category-nav a[aria-current="page"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.ai-category-nav span { color: var(--muted); }
 .html-viewer { max-width: 1200px; }
 .html-viewer h1 { overflow-wrap: anywhere; }
 .html-viewer-controls { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 20px; }

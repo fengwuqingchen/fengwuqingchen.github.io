@@ -36,11 +36,11 @@ ruby scripts/publish-post.rb "/绝对路径/2026-10-2-文章.md" --slug article-
 ruby scripts/publish-post.rb "/绝对路径/2026-10-2-文章.md" --slug article-name --publish
 ```
 
-不加 `--publish` 时仅导入到仓库，可检查后手动提交。源 Markdown 和原附件不会修改。普通文章需要 YAML 中的已注册 `categories`，缺少 `title` 时取文件名；日期从文件名／YAML 读取，均缺失时使用源文件修改日期，也可用 `--date YYYY-MM-DD` 指定。`--slug` 固定主文章 URL，避免中文或空格带来的链接不便。AI 文的默认日期在独立上传和引用上传时一致；无 YAML front matter 的 Markdown 默认作为 AI 文发布。
+不加 `--publish` 时仅导入到仓库，可检查后手动提交。源 Markdown 和原附件不会修改。主文章必须有 YAML front matter，没有时按原始发布脚本（`3cdec9b`）报错，不自动分类或上传。普通文章需要 YAML 中的已注册 `categories`，缺少 `title` 时取文件名；日期从文件名／YAML 读取，均缺失时使用源文件修改日期，也可用 `--date YYYY-MM-DD` 指定。`--slug` 固定主文章 URL，避免中文或空格带来的链接不便。
 
 支持 Obsidian `![[图片.png]]` / `[[附件.pdf]]`，普通 Markdown 图片、附件链接、引用式链接，以及 HTML 的 `src` / `href`。脚本在文章同目录与 `attachments` 中寻找资源；找不到时按文件名搜索文章所在目录，也可用 `--vault "/Obsidian库路径"` 搜索整个库。同名文件不唯一、链接缺失或超限会报错，校验全部成功后才写入。代码块中的示例链接不会作为附件导入；外部 URL 不会下载。
 
-### AI 文、人工引用资料与分类
+### 文章与引用资料
 
 Obsidian 图片的 `![[图片.png|712]]` 宽度设置会保留为网页图片的 `width`，窄屏上自动缩小、保持原图纵横比，不裁剪或拉伸。`|300x200` 也会保留 HTML 尺寸属性，但网站仍优先保持原图纵横比。不指定尺寸则沿用默认展示。此规则对新发布的文章及递归引用资料生效，已发布的旧文章不会自动重写。
 
@@ -48,21 +48,19 @@ Obsidian 图片的 `![[图片.png|712]]` 宽度设置会保留为网页图片的
 
 主文章为第 0 层，允许「主文章 → 引用资料（第 1 层）→ 引用资料（第 2 层）」。第 2 层再引用本地 Markdown、循环引用、文件缺失或同名歧义都会在写入前报错；外部网址不参与层数限制。清单中的 `references` 包含即将上传的引用文章。
 
-AI 文放在 `_ai_articles/`：通过顶部“AI 文”入口 `/ai/` 浏览，在 `/ai/categories/<主题>/` 查看对应主题。不会混入普通首页、普通分类、站内搜索或普通 RSS，也设置 `noindex`。AI 文复用正文目录、代码高亮、阅读信息及图片样式，主题标签只指向 AI 专区的主题分类。
-
-以下方式均识别为 AI：`ai_generated: true`、`categories: [ai, tech]`、`tags: [ai]`，以及完全没有 front matter。`ai` 不必加入主题 YAML；它表示身份，`tech` 等仍是主题分类。AI 标记与 `ai_generated: false` 同时出现会报冲突。**有 front matter 但没有 AI 字段的旧文章仍是普通文章**，不会被误隐藏。示例：
+文章不按是否由 AI 写作区分身份：统一进入 `_posts/`，按主题参加首页、分类、搜索和 RSS，不自动添加身份标签或提示。原 `ai_generated` 字段和保留的 `ai` 分类／标签已废弃，导入时会清理；旧稿至少需要一个已注册主题分类，例如 `tech`。没有单独 AI 列表，旧 `/ai/` 入口只跳转到普通首页。示例：
 
 ```yaml
 ---
 title: 一份技术分析
-categories: [ai, tech]
-slug: architecture-analysis
+categories: [tech]
+tags: [架构]
 ---
 ```
 
-单独上传与被普通文章引用时使用相同的身份、主题和资源规则。默认按规范化内容生成 URL；相同内容可复用，内容改变会生成新版本。若需固定 URL，在源文件 YAML 中设置 `slug`（独立上传时也可用 `--slug` 指定）。相同 slug 内容不同会报错，避免静默覆盖；要更新固定 URL 的内容请编辑仓库文件。若希望后续引用沿用独立上传的自定义 slug，也应将该 slug 写入源 YAML。
+正文导入的辅助笔记进入 `_references/`，只由引用链接访问，不进入列表、搜索或 RSS；这由“作为引用附件导入”的用途决定，与作者身份无关。引用附件可没有 YAML，此时仅补文件名标题和日期，不作 AI 判定。引用页按规范化内容生成哈希 URL，相同内容可复用。需要将同一份资料作为正式文章展示时，用包含主题分类的 YAML 单独发布到 `_posts/`。
 
-有 YAML 且未标为 AI 的人工引用笔记仍进入 `_references/`，仅供正文引用，不进入任何文章列表。人工资料单独发布可设置 `reference_only: true`。引用 Markdown 自身受单附件上限约束，所有引用 Markdown、图片和附件共同计入整次上传的总上限。重复引用不会重复计入大小，正文和资源源文件均不会修改。可通过 URL 或公开仓库直接访问这些内容，“不列出”不是身份鉴权。
+如果要单独上传不列出的资料，使用含 YAML 的 `reference_only: true`。引用 Markdown 自身受单附件上限约束，所有引用 Markdown、图片和附件共同计入整次上传的总上限。重复引用不会重复计入大小，正文和资源源文件均不会修改。可通过 URL 或公开仓库直接访问这些内容，“不列出”不是身份鉴权。
 
 ### 图片无损优化与资源限制
 
@@ -72,7 +70,7 @@ slug: architecture-analysis
 
 ### 引用 HTML 交互资料
 
-正文使用 `[查看交互演示](demo.html)` 或 `[[demo.html]]`。本地 HTML 一并打包到 JSON 数据包，文章链接指向 `/html/<内容哈希>/`。它不进入普通／AI 列表、分类、站内搜索或 RSS，也不发布可直接执行的同源原始 `.html` 附件。
+正文使用 `[查看交互演示](demo.html)` 或 `[[demo.html]]`。本地 HTML 一并打包到 JSON 数据包，文章链接指向 `/html/<内容哈希>/`。它不进入文章列表、分类、站内搜索或 RSS，也不发布可直接执行的同源原始 `.html` 附件。
 
 读者点击“加载交互内容”后，在 `sandbox="allow-scripts"`、不含 `allow-same-origin` 的 iframe 内运行。允许页面自身的按钮、图表、本地计算；不能读取博客 DOM／同源存储，默认不允许弹窗、顶层跳转、表单提交、自动下载。CSP 限制外部脚本、资源和网络接口。提供“停止运行”，移除 iframe；这不是 CPU／内存配额或绝对的网络隔离，读者不应输入敏感信息。
 
@@ -86,7 +84,7 @@ slug: architecture-analysis
 
 公式、SVG 示意图、Mermaid、ECharts、Plot、指标卡、数据表和隔离交互的语法见 [组件文档](docs/article-components.md)。在线效果：[/references/component-guide/](https://fengwuqingchen.github.io/references/component-guide/)，该说明页不进入文章列表或搜索。
 
-组件只在临时构建副本中转换，源 Markdown 不改写。图表和公式构建为静态内容；交互需读者点击加载，失败或停止时保留预览。现有普通文章、AI 文和引用分类规则不变。
+组件只在临时构建副本中转换，源 Markdown 不改写。图表和公式构建为静态内容；交互需读者点击加载，失败或停止时保留预览。普通文章和仅供引用资料使用相同组件，不按作者身份区分。
 
 `widget` 可以引用本地 `.html` 或导出默认函数的 `.js/.mjs`，入口目录是依赖边界。模块支持静态相对导入 JSON、CSS、图片，不支持运行时 `fetch`、远程依赖或动态 import。导入图片以 data URL 打包，当前保留原图；HTML 内图片和预览图仍按现有规则做可选无损优化。模块打包需 Node.js 并在仓库执行 `npm ci`。
 

@@ -27,7 +27,7 @@ class ReferenceVisibilityTest < Minitest::Test
     assert_includes layout, 'if page.reference_only'
     assert_includes layout, 'content="noindex, nofollow"'
     article = File.read(File.join(ROOT, "_layouts/post.html"))
-    assert_includes article, "AI 生成的引用资料"
+    refute_includes article, "AI 生成的引用资料"
     assert_includes article, "引用资料"
     refute_includes article, "~/references/"
   end

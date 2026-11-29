@@ -7,18 +7,17 @@ require "date"
 class AiVisibilityTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
-  def test_ai_and_html_are_not_posts_and_are_excluded_from_global_search_and_feed
+  def test_ai_is_no_longer_a_separate_collection_or_navigation_item
     config = YAML.safe_load(File.read(File.join(ROOT, "_config.yml")))
-    %w[ai_articles html_documents].each do |type|
+    refute config.fetch("collections").key?("ai_articles")
+    %w[html_documents].each do |type|
       assert_equal true, config.fetch("collections").fetch(type).fetch("output")
       defaults = config.fetch("defaults").find { |entry| entry.fetch("scope")["type"] == type }
       assert_equal true, defaults.fetch("values")["search_exclude"]
     end
     refute config.fetch("feed").key?("collections")
-    assert_includes File.read(File.join(ROOT, "_layouts/default.html")), "'/ai/'"
-    ai = File.read(File.join(ROOT, "_layouts/ai-list.html"))
-    assert_includes ai, "site.ai_articles"
-    assert_includes ai, "post.categories contains page.category_slug"
+    refute_includes File.read(File.join(ROOT, "_layouts/default.html")), "'/ai/'"
+    refute File.exist?(File.join(ROOT, "_layouts/ai-list.html"))
     %w[index.html categories.html _layouts/category.html].each do |path|
       source = File.read(File.join(ROOT, path))
       assert_includes source, "site.posts"
@@ -31,7 +30,7 @@ class AiVisibilityTest < Minitest::Test
     assert_operator posts.size, :>=, 5
     posts.each do |path|
       metadata = YAML.safe_load(File.read(path).split("---", 3)[1], permitted_classes: [Date, Time])
-      refute_equal true, metadata["ai_generated"]
+      refute metadata.key?("ai_generated")
     end
     assert_includes File.read(File.join(ROOT, "_config.yml")), "permalink: /posts/:title/"
   end

@@ -262,7 +262,7 @@ export async function renderMarkdown(source, {file=''} = {}) {
 
 export async function compileArticles(root) {
   let count=0;
-  for(const collection of ['_posts','_ai_articles','_references']) {
+  for(const collection of ['_posts','_references']) {
     let entries=[];
     try {entries=await fs.readdir(path.join(root,collection),{recursive:true});} catch(error) {if(error.code!=='ENOENT')throw error;}
     for(const entry of entries.filter(name=>/\.(md|markdown)$/i.test(name))) {

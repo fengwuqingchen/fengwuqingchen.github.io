@@ -126,13 +126,13 @@ class PublishPostTest < Minitest::Test
     assert_equal 2, result[:references].size
     assert_equal 2, result[:resources].size
     importer.write
-    assert_equal 2, Dir.children(File.join(@repo, "_ai_articles")).size
+    assert_equal 2, Dir.children(File.join(@repo, "_references")).size
     root = File.read(File.join(@repo, result[:post]))
-    assert_equal 3, root.scan(%r{\(/ai/posts/}).size
+    assert_equal 3, root.scan(%r{\(/references/}).size
     result[:references].each do |note|
       content = File.read(File.join(@repo, note[:destination]))
-      assert_includes content, "ai_generated: true"
-      assert_includes content, "reference_only: false"
+      refute_includes content, "ai_generated:"
+      assert_includes content, "reference_only: true"
       assert_includes content, "search_exclude: true"
       assert_includes content, "render_with_liquid: false"
     end
@@ -161,17 +161,12 @@ class PublishPostTest < Minitest::Test
     assert_includes assert_raises(RuntimeError) { publisher.plan }.message, "两层"
   end
 
-  def test_front_matter_free_root_is_an_ai_reference_not_a_post
+  def test_front_matter_free_root_is_rejected_like_the_original_publisher
     File.write(@source, "# 自动生成\ntext")
-    assert_includes assert_raises(RuntimeError) { publisher(attachment_mb: 0.000001).plan }.message, "引用文章过大"
-    importer = publisher
-    result = importer.plan
-    assert_equal "_ai_articles/test-post.md", result[:post]
-    assert_equal "/ai/posts/test-post/", result[:url]
-    importer.write
+    assert_includes assert_raises(RuntimeError) { publisher.plan }.message, "必须包含 YAML front matter"
     assert_empty Dir.children(File.join(@repo, "_posts"))
-    assert_includes File.read(File.join(@repo, result[:post])), "ai_generated: true"
-    assert_includes File.read(File.join(@repo, result[:post])), "search_exclude: true"
+    refute File.exist?(File.join(@repo, "_references"))
+    refute File.exist?(File.join(@repo, "_ai_articles"))
   end
 
   def test_yaml_reference_preserves_author_metadata_but_forces_unlisted
@@ -181,7 +176,7 @@ class PublishPostTest < Minitest::Test
     result = importer.plan
     importer.write
     note = File.read(File.join(@repo, result[:references].first[:destination]))
-    assert_includes note, "ai_generated: false"
+    refute_includes note, "ai_generated:"
     assert_includes note, "search_exclude: true"
     assert_match(%r{permalink: ["']?/references/}, note)
   end
@@ -203,25 +198,26 @@ class PublishPostTest < Minitest::Test
     second = publisher(slug: "another-post")
     assert_equal result[:references].first[:url], second.plan[:references].first[:url]
     second.write
-    assert_equal 1, Dir.children(File.join(@repo, "_ai_articles")).size
+    assert_equal 1, Dir.children(File.join(@repo, "_references")).size
   end
 
-  def test_ai_category_and_legacy_field_produce_ai_documents_with_topic_categories
+  def test_legacy_ai_markers_do_not_change_ordinary_publishing
     File.write(@source, "---\ntitle: AI 分析\ncategories: [ai, tech]\n---\nbody")
     importer = publisher
     result = importer.plan
-    assert_equal "ai", result[:kind]
+    assert_equal "post", result[:kind]
+    assert_equal "/posts/test-post/", result[:url]
     importer.write
     metadata = YAML.safe_load(File.read(File.join(@repo, result[:post])).split("---", 3)[1])
     assert_equal ["tech"], metadata["categories"]
-    assert_equal true, metadata["ai_generated"]
-    assert_equal false, metadata["reference_only"]
-    assert_equal true, metadata["search_exclude"]
+    refute metadata.key?("ai_generated")
+    refute_equal true, metadata["reference_only"]
+    refute_equal true, metadata["search_exclude"]
     write_source("body")
     assert_equal "post", publisher(slug: "ordinary").plan[:kind]
   end
 
-  def test_same_ai_file_and_assets_have_same_url_from_standalone_and_reference_publishing
+  def test_referenced_note_is_unlisted_but_can_be_independently_published_as_a_normal_post
     ai = File.join(@source_dir, "analysis.md")
     File.write(ai, "---\ntitle: 分析\ncategories: [tech]\nai_generated: true\n---\n![[my image.png|300]]")
     write_source("![[my image.png]]\n[[analysis]]")
@@ -230,28 +226,37 @@ class PublishPostTest < Minitest::Test
     importer.write
     direct = PostPublisher.new(source: ai, repo: @repo)
     via_direct = direct.plan
-    assert_equal via_reference[:references].first[:url], via_direct[:url]
+    assert_match(%r{\A/references/}, via_reference[:references].first[:url])
+    assert_equal "/posts/analysis/", via_direct[:url]
+    assert_equal "post", via_direct[:kind]
     direct.write
-    assert_equal 1, Dir.children(File.join(@repo, "_ai_articles")).size
+    assert_equal 1, Dir.children(File.join(@repo, "_references")).size
+    refute File.exist?(File.join(@repo, "_ai_articles"))
   end
 
-  def test_ai_slug_conflicts_and_conflicting_markers_fail_without_writes
+  def test_legacy_fields_and_tags_are_ignored_but_existing_posts_still_cannot_be_overwritten
     File.write(@source, "---\ntitle: AI\ncategories: [ai, tech]\nai_generated: false\n---\ntext")
-    assert_includes assert_raises(RuntimeError) { publisher.plan }.message, "冲突"
-    File.write(@source, "---\ntitle: AI\ncategories: [ai, tech]\nslug: shared\n---\nfirst")
-    first = PostPublisher.new(source: @source, repo: @repo)
+    first = publisher
     first.plan
     first.write
-    File.write(@source, File.read(@source).sub("first", "second"))
-    assert_includes assert_raises(RuntimeError) { PostPublisher.new(source: @source, repo: @repo).plan }.message, "冲突"
+    assert_includes assert_raises(RuntimeError) { publisher.plan }.message, "已存在"
+    File.write(@source, "---\ntitle: 普通文章\ncategories: [tech]\ntags: [ai, 工具]\nai_generated: true\n---\nbody")
+    other=publisher(slug: "another")
+    result=other.plan
+    other.write
+    metadata=YAML.safe_load(File.read(File.join(@repo,result[:post])).split("---",3)[1])
+    assert_equal ["工具"],metadata["tags"]
+    refute metadata.key?("ai_generated")
   end
 
-  def test_same_batch_ai_slug_conflicts_fail_before_writing
+  def test_references_with_same_old_ai_slug_are_kept_as_independent_reference_documents
     write_source("[[first]]\n[[second]]")
     %w[first second].each do |name|
       File.write(File.join(@source_dir, "#{name}.md"), "---\ntitle: #{name}\ncategories: [ai, tech]\nslug: conflict\n---\n#{name}")
     end
-    assert_includes assert_raises(RuntimeError) { publisher.plan }.message, "slug 冲突"
+    result=publisher.plan
+    assert_equal 2,result[:references].size
+    assert_equal 2,result[:references].map { |note| note[:url] }.uniq.size
     refute File.exist?(File.join(@repo, "_ai_articles"))
   end
 
@@ -277,6 +282,19 @@ class PublishPostTest < Minitest::Test
     assert_includes page, "reference_only: true"
     assert_includes File.read(File.join(@repo, result[:post])), item[:url]
     refute File.exist?(File.join(@repo, "demo.html"))
+  end
+
+  def test_former_ai_slug_works_for_an_ordinary_post_and_cli_override_matches_the_url
+    File.write(@source, "---\ntitle: 文章\ncategories: [tech]\nai_generated: true\nslug: stable-name\n---\nbody")
+    direct = PostPublisher.new(source: @source, repo: @repo)
+    assert_equal "/posts/stable-name/", direct.plan[:url]
+    override = publisher(slug: "override")
+    result = override.plan
+    override.write
+    metadata = YAML.safe_load(File.read(File.join(@repo,result[:post])).split("---",3)[1])
+    assert_equal "/posts/override/", result[:url]
+    assert_equal "override", metadata["slug"]
+    refute metadata.key?("ai_generated")
   end
 
   def test_html_missing_remote_or_oversized_dependencies_fail_before_writing

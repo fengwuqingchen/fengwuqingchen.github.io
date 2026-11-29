@@ -29,7 +29,6 @@ class PostPublisher
     @slug = slug
     @date = date
     @compress_images = compress_images
-    @requested_slug = slug
     @limits = [image_mb, attachment_mb, total_mb].map { |value| Float(value) * MIB }
     raise "大小限制必须大于零" unless @limits.all?(&:positive?)
     @resources = {}
@@ -43,30 +42,24 @@ class PostPublisher
   def plan
     metadata, raw_body = read_document(@source)
     title = metadata.fetch("title")
-    ai = metadata["ai_generated"] == true
-    reference_only = metadata["reference_only"] == true && !ai
-    check_note_size(@source) if ai || reference_only
+    reference_only = metadata["reference_only"] == true
+    check_note_size(@source) if reference_only
     filename = File.basename(@source, File.extname(@source))
     filename_date = filename[/\A\d{4}-\d{1,2}-\d{1,2}/]
     article_date = Date.parse(@date || filename_date || metadata["date"]&.to_s || Date.today.iso8601)
     raise "发布日期不能在未来" if article_date > Date.today
-    @slug ||= filename.sub(/\A\d{4}-\d{1,2}-\d{1,2}-/, "").gsub(/\s+/, "-")
-    raise "slug 只能包含文字、数字、下划线与短横线" if !ai && !@slug.match?(/\A[\p{L}\p{N}_-]+\z/u)
+    @slug ||= metadata["slug"] || filename.sub(/\A\d{4}-\d{1,2}-\d{1,2}-/, "").gsub(/\s+/, "-")
+    raise "slug 只能包含文字、数字、下划线与短横线" unless @slug.is_a?(String) && @slug.match?(/\A[\p{L}\p{N}_-]+\z/u)
+    metadata["slug"] = @slug if metadata.key?("slug")
     @post_path = "_posts/#{article_date.iso8601}-#{@slug}.md"
-    raise "目标文章已存在：#{@post_path}；请直接编辑仓库中的文章" if !ai && !reference_only && File.exist?(File.join(@repo, @post_path))
+    raise "目标文章已存在：#{@post_path}；请直接编辑仓库中的文章" if !reference_only && File.exist?(File.join(@repo, @post_path))
 
     @stack << @source
     body = rewrite_body(raw_body)
     @stack.pop
     metadata["render_with_liquid"] = false
     url = "/posts/#{@slug}/"
-    if ai
-      metadata["date"] = article_date.iso8601 if @date
-      metadata["slug"] ||= @requested_slug if @requested_slug
-      note = build_reference(metadata, body, @source)
-      @post_path, @article, url = note.values_at(:destination, :content, :url)
-      @references.delete(@post_path)
-    elsif reference_only
+    if reference_only
       metadata["date"] = article_date.iso8601
       metadata.merge!("reference_only" => true, "search_exclude" => true, "layout" => "post", "published" => true)
       @post_path = "_references/#{@slug}.md"
@@ -79,7 +72,7 @@ class PostPublisher
     end
     total = @resources.values.sum { |resource| resource[:size] } + @note_sizes.values.sum + @html_documents.values.sum { |item| item[:payload].bytesize }
     raise "资源合计 #{format_size(total)}，超过总限制 #{format_size(@limits[2])}" if total > @limits[2]
-    { post: @post_path, kind: ai ? "ai" : reference_only ? "reference" : "post",
+    { post: @post_path, kind: reference_only ? "reference" : "post",
       references: @references.values.map { |note| note.reject { |key, _| key == :content } },
       html_documents: @html_documents.values.map { |item| item.reject { |key, _| [:payload, :content].include?(key) } },
       resources: @resources.values, total_bytes: total, url: url, title: title }
@@ -109,21 +102,21 @@ class PostPublisher
   def read_document(path)
     source = File.read(path, encoding: "UTF-8")
     match = source.match(/\A---\r?\n(.*?)\r?\n---(?:\r?\n|\z)/m)
-    metadata = match ? YAML.safe_load(match[1], permitted_classes: [Date, Time]) : { "ai_generated" => true }
+    # The original publisher (3cdec9b) required front matter for root articles.
+    raise "文章必须包含 YAML front matter（title、categories、tags）：#{path}" if !match && @stack.empty?
+    metadata = match ? YAML.safe_load(match[1], permitted_classes: [Date, Time]) : {}
     raise "YAML 必须是字段映射：#{path}" unless metadata.is_a?(Hash)
     metadata["title"] ||= File.basename(path, File.extname(path))
     raise "title 不能为空：#{path}" unless metadata["title"].is_a?(String) && !metadata["title"].strip.empty?
     categories, tags = Array(metadata["categories"]), Array(metadata["tags"])
-    marked = (categories + tags).any? { |value| value.to_s.downcase == "ai" }
-    raise "AI 分类／标签与 ai_generated: false 冲突：#{path}" if marked && metadata["ai_generated"] == false
-    ai = !match || marked || metadata["ai_generated"] == true
-    metadata["ai_generated"] = ai
+    # Retire legacy identity markers without forcing authors to edit old drafts.
+    metadata.delete("ai_generated")
     metadata["categories"] = categories.reject { |value| value.to_s.downcase == "ai" }
-    metadata["tags"] = tags
+    metadata["tags"] = tags.reject { |value| value.to_s.downcase == "ai" }
     catalog = YAML.safe_load(File.read(File.join(@repo, "_data/categories.yml")))
     unknown = metadata["categories"] - catalog.map { |category| category.fetch("slug") }
     raise "分类未注册：#{unknown.join(', ')}" unless unknown.empty?
-    raise "普通文章分类不能为空：#{path}" if @stack.empty? && !ai && metadata["reference_only"] != true && metadata["categories"].empty?
+    raise "普通文章分类不能为空：#{path}" if @stack.empty? && metadata["reference_only"] != true && metadata["categories"].empty?
     filename_date = File.basename(path)[/\A\d{4}-\d{1,2}-\d{1,2}/]
     metadata["date"] = Date.parse((path == @root_source && @date) || metadata["date"]&.to_s || filename_date || File.mtime(path).strftime("%Y-%m-%d")).iso8601
     raise "发布日期不能在未来：#{path}" if Date.parse(metadata["date"]) > Date.today
@@ -137,17 +130,14 @@ class PostPublisher
   end
 
   def build_reference(metadata, body, path)
-    ai = metadata["ai_generated"] == true
-    metadata = metadata.merge("layout" => "post", "reference_only" => !ai, "search_exclude" => true,
+    metadata = metadata.merge("layout" => "post", "reference_only" => true, "search_exclude" => true,
                               "render_with_liquid" => false, "published" => true)
     metadata.delete("permalink")
-    # Canonical metadata and stable AI resource paths give the same default URL
-    # whether a document is published alone or reached through a reference.
+    # Referenced notes remain unlisted because of their role, not authorship.
     digest = Digest::SHA256.hexdigest(JSON.generate(metadata.sort.to_h) + body)
-    identifier = ai && metadata["slug"] ? metadata["slug"] : digest
-    raise "AI slug 只能包含文字、数字、下划线与短横线" unless identifier.is_a?(String) && identifier.match?(/\A[\p{L}\p{N}_-]+\z/u)
-    url = ai ? "/ai/posts/#{identifier}/" : "/references/#{identifier}/"
-    destination = "#{ai ? '_ai_articles' : '_references'}/#{identifier}.md"
+    identifier = digest
+    url = "/references/#{identifier}/"
+    destination = "_references/#{identifier}.md"
     metadata["permalink"] = url
     content = "#{YAML.dump(metadata)}---\n\n#{body}"
     existing = File.join(@repo, destination)
@@ -159,7 +149,7 @@ class PostPublisher
       existing_body = existing_match && existing_text[existing_match.end(0)..].sub(/\A\n/, "")
       raise "引用文章目标冲突：#{destination}；请直接编辑仓库文件或使用新 slug" unless existing_metadata == metadata && existing_body == body
     end
-    note = { source: path, destination: destination, url: url, kind: ai ? "ai" : "reference", content: content }
+    note = { source: path, destination: destination, url: url, kind: "reference", content: content }
     if @references.key?(destination) && @references.fetch(destination)[:content] != content
       raise "同一轮发布的引用文章 slug 冲突：#{destination}"
     end

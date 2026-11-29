@@ -6,7 +6,6 @@ categories:
 tags:
 - 读书笔记
 - 软件工程
-ai_generated: false
 render_with_liquid: false
 ---
 
