@@ -4,6 +4,21 @@ require "tmpdir"
 require_relative "../scripts/prepare-site"
 
 class SitePreparationTest < Minitest::Test
+  def test_old_generated_ai_pages_are_not_copied_into_a_new_build
+    Dir.mktmpdir("blog-stale-pages-") do |temp|
+      source = File.join(temp, "source")
+      FileUtils.mkdir_p([File.join(source,"_data"),File.join(source,"generated-categories")])
+      File.write(File.join(source,"_data/categories.yml"),"- slug: tech\n  name: 技术\n")
+      old = File.join(source,"generated-categories/ai-tech.html")
+      File.write(old,"---\nlayout: ai-list\npermalink: /ai/categories/tech/\n---\n")
+      destination = File.join(temp,"prepared")
+      SitePreparation.prepare(File.expand_path("..",__dir__),destination,source: source)
+      assert File.exist?(File.join(destination,"generated-categories/tech.html"))
+      refute File.exist?(File.join(destination,"generated-categories/ai-tech.html"))
+      assert File.exist?(old), "Do not delete input files while preparing a copy"
+    end
+  end
+
   def test_real_history_including_rename_and_empty_untracked_files
     Dir.mktmpdir("blog-history-") do |repo|
       FileUtils.mkdir_p(File.join(repo, "_posts"))

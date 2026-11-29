@@ -8,7 +8,7 @@ require_relative "generate-category-pages"
 
 # Work on a disposable copy. Never rewrite the author's tracked Markdown.
 module SitePreparation
-  OMIT = %w[.git .github .agents .claude node_modules _site _site-fixture _prepared .jekyll-cache scripts test docs skills].freeze
+  OMIT = %w[.git .github .agents .claude node_modules _site _site-fixture _prepared generated-categories .jekyll-cache scripts test docs skills].freeze
   def self.history(repo, source)
     entries = {}
     %w[_posts _references].each do |collection|
