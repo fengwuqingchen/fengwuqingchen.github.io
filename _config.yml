@@ -4,6 +4,7 @@ lang: zh-CN
 timezone: Asia/Shanghai
 url: "https://fengwuqingchen.github.io"
 baseurl: ""
+repository_url: "https://github.com/fengwuqingchen/fengwuqingchen.github.io"
 permalink: /posts/:title/
 markdown: kramdown
 future: false
@@ -66,3 +67,5 @@ exclude:
   - LICENSE
   - test
   - scripts
+  - docs
+  - skills

@@ -3,3 +3,4 @@ _site/
 node_modules/
 generated-categories/
 _site-fixture/
+_prepared/

@@ -37,6 +37,6 @@ class CategoryPagesTest < Minitest::Test
     assert_includes layout, 'site.posts'
     refute_includes layout, 'site.references'
     assert_includes layout, '这个分类还没有文章'
-    assert_includes File.read(File.join(ROOT, '.github/workflows/pages.yml')), 'ruby scripts/generate-category-pages.rb'
+    assert_includes File.read(File.join(ROOT, '.github/workflows/pages.yml')), 'ruby scripts/prepare-site.rb _prepared'
   end
 end

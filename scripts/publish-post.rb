@@ -12,6 +12,7 @@ require "uri"
 require "yaml"
 require_relative "image-optimizer"
 require_relative "html-bundle"
+require_relative "widget-bundle"
 
 # Import a Markdown article and its local resources without changing the source.
 class PostPublisher
@@ -192,6 +193,11 @@ class PostPublisher
   def html_url(path)
     return @html_documents.fetch(path).fetch(:url) if @html_documents.key?(path)
     bundle = HtmlBundle.new(limit: @limits[1], total_limit: @limits[2], image_limit: @limits[0], compress_images: @compress_images)
+    build_html_document(path, bundle, path).fetch(:url)
+  end
+
+  def build_html_document(path, bundle, key)
+    return @html_documents.fetch(key) if @html_documents.key?(key)
     html = bundle.compile(path)
     payload = JSON.generate({ version: 1, html: html })
     raise "HTML 数据包过大：#{path}（#{format_size(payload.bytesize)} > #{format_size(@limits[1])}）" if payload.bytesize > @limits[1]
@@ -200,10 +206,10 @@ class PostPublisher
     payload_destination = "assets/html-data/#{digest}.json"
     metadata = { "layout" => "html-reference", "title" => File.basename(path), "search_exclude" => true,
                  "reference_only" => true, "permalink" => url, "html_payload" => "/#{payload_destination}" }
-    @html_documents[path] = { source: path, url: url, destination: "_html_documents/#{digest}.html",
+    @html_documents[key] = { source: path, url: url, destination: "_html_documents/#{digest}.html",
                               payload_destination: payload_destination, dependencies: bundle.dependencies.values,
                               payload: payload, content: "#{YAML.dump(metadata)}---\n" }
-    url
+    @html_documents.fetch(key)
   end
 
   def format_size(bytes)
@@ -212,14 +218,42 @@ class PostPublisher
 
   def rewrite_body(body)
     fence = nil
+    component = nil
     body.lines.map do |line|
       if (marker = line.match(/^\s{0,3}(`{3,}|~{3,})/))
         if fence.nil?
           fence = marker[1]
+          component = line[marker.end(0)..].to_s.strip.split(/\s+/, 2).first
+          if component == "widget"
+            line = line.sub(/\bsrc=("[^"]+"|'[^']+')/) do
+              target = Regexp.last_match(1)[1...-1]
+              unless target.match?(%r{\A/assets/html-data/[a-f0-9]{64}\.json\z})
+                raise "widget src 必须是本地 HTML 或 JS 文件" if target.match?(%r{\A(?:[a-z][\w+.-]*:|/)}i)
+                path = resolve_resource(target)
+                raise "widget src 必须是 .html/.htm/.js/.mjs" unless %w[.html .htm .js .mjs].include?(File.extname(path).downcase)
+                bundle = WidgetBundle.new(limit: @limits[1], total_limit: @limits[2], image_limit: @limits[0], compress_images: @compress_images)
+                item = build_html_document(path, bundle, "widget:#{path}")
+                target = "/#{item.fetch(:payload_destination)}"
+              end
+              "src=\"#{target}\""
+            end
+            raise "widget 需要带引号的 src 属性" unless line.match?(/\bsrc=["']/)
+          end
         elsif marker[1][0] == fence[0] && marker[1].size >= fence.size
           fence = nil
+          component = nil
         end
         next line
+      end
+      if fence && component == "widget" && !line.strip.empty?
+        poster, separator, alt = line.strip.partition("|")
+        next "#{local_url(poster.strip)}#{separator.empty? ? '' : " | #{alt.strip}"}\n"
+      end
+      if fence && component == "sketch"
+        next line.gsub(/((?:href|xlink:href)\s*=\s*)(["'])(.*?)\2/i) do
+          prefix, quote, target = Regexp.last_match(1), Regexp.last_match(2), Regexp.last_match(3)
+          "#{prefix}#{quote}#{target.start_with?('#') ? target : local_url(target)}#{quote}"
+        end
       end
       next line if fence || line.match?(/^(?: {4}|\t)/)
       # Keep inline code examples intact too.

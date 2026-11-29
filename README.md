@@ -82,6 +82,28 @@ slug: architecture-analysis
 
 `--publish` 要求 main 分支且工作区干净，先同步远端，随后仅提交本篇文章与引用资源。重复导入会拒绝覆盖已有文章；修改已发布文章请编辑仓库中的文件。发布的图片与附件会成为公开资源。验证脚本可运行 `ruby -Itest test/publish_post_test.rb`。
 
+## 文章组件与修改记录
+
+公式、SVG 示意图、Mermaid、ECharts、Plot、指标卡、数据表和隔离交互的语法见 [组件文档](docs/article-components.md)。在线效果：[/references/component-guide/](https://fengwuqingchen.github.io/references/component-guide/)，该说明页不进入文章列表或搜索。
+
+组件只在临时构建副本中转换，源 Markdown 不改写。图表和公式构建为静态内容；交互需读者点击加载，失败或停止时保留预览。现有普通文章、AI 文和引用分类规则不变。
+
+`widget` 可以引用本地 `.html` 或导出默认函数的 `.js/.mjs`，入口目录是依赖边界。模块支持静态相对导入 JSON、CSS、图片，不支持运行时 `fetch`、远程依赖或动态 import。导入图片以 data URL 打包，当前保留原图；HTML 内图片和预览图仍按现有规则做可选无损优化。模块打包需 Node.js 并在仓库执行 `npm ci`。
+
+```js
+import data from './data.json';
+import './style.css';
+export default function (stage) {
+  const text = document.createElement('p');
+  text.textContent = data.message;
+  stage.append(text);
+}
+```
+
+文章末尾展示文件的真实 Git 提交记录，包含首次发布；点击查看提交差异。只统计仓库提交，不统计 Obsidian 自动保存。修改文章时请写有意义的提交说明。工作流拉取完整历史，文件改名由 Git 尽量追踪。
+
+三份本机 Skill 为 `blog-writing`（通用文章写作）、`blog-components`（本站组件语法）、`blog-diagrams`（图形表达）。写作与发布授权分开，不包含强制研究或实验流程。
+
 ## 文章目录与标题链接
 
 正文中的一至六级 Markdown 标题会自动生成可分享的 URL，并按层级缩进显示在文章目录中。文章自身的标题不会重复纳入目录。建议从二级标题开始组织正文，也支持以一级标题组织文章：
@@ -120,7 +142,7 @@ categories: [tech, projects]
 
 新增分类时，先在 `_data/categories.yml` 中添加配置，再在文章中使用对应的 `slug`。博客的分类导航、分类页和文章标签会自动更新。
 
-分类名称和文章分类标签均可点击，进入 `/categories/<slug>/` 查看该分类下的全部普通文章（按日期倒序）。空分类会显示空状态；引用资料不进入分类列表。部署时自动根据 YAML 生成独立分类页，新增分类不需要手写页面。本地构建 Jekyll 前先运行 `ruby scripts/generate-category-pages.rb`，生成目录 `generated-categories/` 不提交到 Git。
+分类名称和文章分类标签均可点击，进入 `/categories/<slug>/` 查看该分类下的全部普通文章（按日期倒序）。空分类会显示空状态；引用资料不进入分类列表。部署时在构建副本中根据 YAML 生成独立分类页，新增分类不需要手写页面。
 
 分类概览每类最多预览最新 3 篇，数量标记仍是该类总数。超过 3 篇时显示可点击的 `...`，进入对应分类的完整列表；卡片路径文字与实际 `/categories/<slug>/` 地址一致。
 
@@ -132,10 +154,13 @@ categories: [tech, projects]
 
 ## 本地预览（可选）
 
-安装 Ruby 与 Bundler 后运行：
+安装 Node.js、Ruby 与 Jekyll（以及 jekyll-feed、jekyll-seo-tag）后，先准备副本。目标目录必须不存在，重复预览时使用新的临时目录：
 
 ```bash
-bundle exec jekyll serve
+npm ci
+npx playwright install chromium
+ruby scripts/prepare-site.rb /tmp/blog-preview-source
+jekyll serve --source /tmp/blog-preview-source --destination _site
 ```
 
 需要同时验证全文搜索时，在 Jekyll 构建完成后运行：
@@ -145,4 +170,4 @@ npm ci
 npm run search:index
 ```
 
-推送到 `main` 后，GitHub Actions 会依次构建 Jekyll、生成中文全文索引并发布到 GitHub Pages。
+推送到 `main` 后，GitHub Actions 会运行 Ruby／组件／浏览器检查，准备副本中的组件与 Git 历史，再构建 Jekyll、生成中文全文索引并发布到 GitHub Pages。浏览器检查覆盖手机／桌面、明暗主题、无 JS 预览和隔离交互。更多组件增加了构建依赖，但不新增常驻服务器。

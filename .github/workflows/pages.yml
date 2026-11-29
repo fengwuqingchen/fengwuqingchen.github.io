@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -33,30 +35,36 @@ jobs:
           cache: npm
 
       - name: Install search indexer
-        run: npm ci
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          TEST_MERMAID=1 node --test test/*_test.mjs
 
       - name: Test publisher and prepare isolated fixture
         run: |
           gem install --user-install nokogiri --no-document
           ruby -Itest -e 'Dir["test/*_test.rb"].sort.each { |file| require File.expand_path(file) }'
           ruby test/prepare_site_fixture.rb _site-fixture
+          ruby scripts/prepare-site.rb _site-fixture/prepared _site-fixture/source
 
       - name: Build isolated integration fixture
         uses: actions/jekyll-build-pages@v1
         with:
-          source: ./_site-fixture/source
+          source: ./_site-fixture/prepared
           destination: ./_site-fixture/site
 
       - name: Verify isolated integration fixture
-        run: ruby test/verify_site_fixture.rb _site-fixture
+        run: |
+          ruby test/verify_site_fixture.rb _site-fixture
+          node test/browser_components.mjs _site-fixture/site
 
-      - name: Generate category pages
-        run: ruby scripts/generate-category-pages.rb
+      - name: Prepare components and Git history
+        run: ruby scripts/prepare-site.rb _prepared
 
       - name: Build Jekyll site
         uses: actions/jekyll-build-pages@v1
         with:
-          source: ./
+          source: ./_prepared
           destination: ./_site
 
       - name: Make the generated site writable

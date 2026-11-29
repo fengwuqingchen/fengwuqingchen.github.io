@@ -1,0 +1,1 @@
+{"version":1,"html":"<!doctype html><html><body><label for=\"value\">参数：<output id=\"result\">5</output></label><input id=\"value\" type=\"range\" min=\"0\" max=\"10\" value=\"5\"><p>这是演示数据，不是实验结果。拖动滑块观察数字变化。</p><script>document.getElementById(\"value\").addEventListener(\"input\",e=>{document.getElementById(\"result\").textContent=e.target.value;});</script></body></html>"}

@@ -9,7 +9,7 @@ raise "测试目录已存在，拒绝覆盖：#{target}" if File.exist?(target)
 repo = File.expand_path("..", __dir__)
 source = File.join(target, "source")
 FileUtils.mkdir_p(source)
-%w[_config.yml _layouts _includes _data _posts assets index.html categories.html ai.html about.md copyright.md].each do |entry|
+%w[_config.yml _layouts _includes _data _posts _references _ai_articles _html_documents assets index.html categories.html ai.html about.md copyright.md].each do |entry|
   path = File.join(repo, entry)
   FileUtils.cp_r(path, File.join(source, entry)) if File.exist?(path)
 end

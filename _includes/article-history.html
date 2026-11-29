@@ -1,0 +1,14 @@
+{% assign article_history = site.data.article_history[page.path] %}
+{% if article_history.commits.size > 0 %}
+<section class="article-history" aria-label="文章修改记录" data-pagefind-ignore="all">
+  <details>
+    <summary>修改记录 · {{ article_history.commits.size }} 次提交 · 最近 {{ article_history.updated }}</summary>
+    <ol>
+      {% for commit in article_history.commits %}
+      <li><time datetime="{{ commit.date }}">{{ commit.date }}</time> <a href="{{ site.repository_url }}/commit/{{ commit.hash }}" target="_blank" rel="noopener noreferrer">{{ commit.subject | escape }} <code>{{ commit.short }}</code></a></li>
+      {% endfor %}
+    </ol>
+    <p>记录来自此文件的 Git 提交，包含首次发布；点击可查看该次提交的差异。改名前的记录在 Git 能识别时保留。</p>
+  </details>
+</section>
+{% endif %}
